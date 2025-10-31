@@ -131,17 +131,19 @@ export function createWalkAnimation(skeleton, hipPos, markerPositions) {
     const qDownAbductedL = qAbductL.clone().multiply(qDownL);
     const qDownAbductedR = qAbductR.clone().multiply(qDownR);
     
-    // Define swing rotations. For forward/backward swing, we rotate around the local X-axis.
-    const qSwingForward = new THREE.Quaternion().setFromEuler(new THREE.Euler(armSwingAngle, 0, 0));
-    const qSwingBack = new THREE.Quaternion().setFromEuler(new THREE.Euler(-armSwingAngle, 0, 0));
+    // Define swing rotations. For forward/backward swing, we rotate around the shoulder's UP axis (Y).
+    // This is applied AFTER the arm is rotated down, so Y is now pointing out to the side.
+    const qSwingForward = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), armSwingAngle);
+    const qSwingBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -armSwingAngle);
 
-    // The final keyframe quaternions are calculated by pre-multiplying the swing
+    // The final keyframe quaternions are calculated by post-multiplying the swing
     // rotation to the base "down and abducted" pose.
-    const qR_Forward = qSwingForward.clone().multiply(qDownAbductedR);
-    const qR_Back = qSwingBack.clone().multiply(qDownAbductedR);
+    // This applies the swing in the coordinate system of the already-rotated arm.
+    const qR_Forward = qDownAbductedR.clone().multiply(qSwingForward);
+    const qR_Back = qDownAbductedR.clone().multiply(qSwingBack);
 
-    const qL_Forward = qSwingForward.clone().multiply(qDownAbductedL);
-    const qL_Back = qSwingBack.clone().multiply(qDownAbductedL);
+    const qL_Forward = qDownAbductedL.clone().multiply(qSwingForward);
+    const qL_Back = qDownAbductedL.clone().multiply(qSwingBack);
 
     // Right arm swings forward with left leg (which is forward at time 0).
     walkTracks.push(new THREE.QuaternionKeyframeTrack(`${shoulderR.name}.quaternion`, walkTimes, [
